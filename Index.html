@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PashuBoli — Live Buffalo Auction</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(1.25); }
+    }
+    .live-dot { animation: pulse-dot 1.4s infinite ease-in-out; }
+    .sheet-enter { animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="text-slate-900 antialiased">
+
+  <!-- Mobile App Shell -->
+  <div class="max-w-md mx-auto min-h-screen bg-slate-50 shadow-2xl relative pb-24 flex flex-col">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-emerald-950 text-white px-4 pt-3 pb-3 shadow-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-lg">
+            🐃
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <h1 class="font-extrabold text-base tracking-tight leading-none">PashuBoli</h1>
+              <span class="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-400/30 px-1.5 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-red-400 live-dot"></span> Live
+              </span>
+            </div>
+            <p class="text-[11px] text-emerald-200/80 mt-0.5">Online Buffalo Auction • 10 Lots</p>
+          </div>
+        </div>
+
+        <!-- Entry Pass Status Pill -->
+        <button id="headerPassBtn" onclick="openDepositModal()" class="text-xs font-bold px-3 py-1.5 rounded-full transition active:scale-95 flex items-center gap-1.5">
+          <!-- Dynamically populated -->
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main id="mainContent" class="flex-1 px-4 pt-4">
+      <!-- Dynamic View Container -->
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 max-w-[90%] w-max pointer-events-none opacity-0 transition-all duration-300">
+      <div id="toastInner" class="px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 bg-slate-900 text-white"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white border-t border-slate-200 z-30 px-2 py-2 flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+      <button onclick="switchTab('auction')" id="nav-auction" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-emerald-700 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        <span class="text-[11px]">Live Lots</span>
+      </button>
+      <button onclick="switchTab('mybids')" id="nav-mybids" class="nav-btn relative flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px]">My Bids</span>
+        <span id="myBidsBadge" class="hidden absolute top-0 right-2 bg-amber-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+      </button>
+      <button onclick="switchTab('wallet')" id="nav-wallet" class="nav-btn flex flex-col items-center gap-1 px-4 py-1 rounded-xl text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[11px]">Deposit</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Lot Detail & Bidding Bottom Sheet -->
+  <div id="bidModal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-[2px] flex items-end justify-center">
+    <div id="bidSheet" class="sheet-enter bg-white w-full max-w-md rounded-t-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <!-- Populated dynamically -->
+    </div>
+  </div>
+
+  <!-- Refundable Entry Fee Modal -->
+  <div id="depositModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="sheet-enter bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <span class="inline-block text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full mb-1">100% Refundable</span>
+          <h2 class="text-lg font-extrabold text-slate-900">Auction Entry Pass</h2>
+        </div>
+        <button onclick="closeDepositModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed mb-4">
+        To keep bidding genuine and open for everyone from home, pay a one-time refundable security deposit of <strong class="text-slate-900">₹2,000</strong>. If you don't win a buffalo, the full amount is refunded back to your UPI/Bank after the auction ends.
+      </p>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 mb-4 space-y-2.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Your Full Name</label>
+          <input id="bidderNameInput" type="text" placeholder="e.g. Rajesh Patel" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">WhatsApp / Mobile Number</label>
+          <input id="bidderPhoneInput" type="tel" maxlength="10" placeholder="10-digit mobile number" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">UPI ID (For Instant Refund)</label>
+          <input id="bidderUpiInput" type="text" placeholder="e.g. name@okaxis" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+        </div>
+      </div>
+
+      <button onclick="payDeposit()" class="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-emerald-700/25 transition">
+        Pay ₹2,000 Refundable Entry Fee
+      </button>
+      <p class="text-[11px] text-center text-slate-400 mt-2.5">Demo Mode: Instant simulated verification (no real payment charged)</p>
+    </div>
+  </div>
+
+  <script>
+    const ENTRY_FEE = 2000;
+    const STORAGE_KEY = 'pashuboli_auction_v1';
+
+    // 10 Realistic Buffalo Auction Lots
+    const INITIAL_LOTS = [
+      {
+        id: 1, lotNo: 'LOT-01', name: 'Pure Murrah', breed: 'Murrah',
+        milk: '18 L/day', lactation: '2nd Byant', age: '5.5 Yrs', calf: 'Female Calf',
+        location: 'Mehsana Farm', basePrice: 85000, currentBid: 92000,
+        endsInSec: 1850, badge: 'High Yield', color: 'from-emerald-800 to-teal-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Harishbhai D.', amount: 92000, time: '2m ago', isUser: false },
+          { bidder: 'Suresh K.', amount: 88000, time: '6m ago', isUser: false }
+        ]
+      },
+      {
+        id: 2, lotNo: 'LOT-02', name: 'Jaffarabadi Heavy', breed: 'Jaffarabadi',
+        milk: '16 L/day', lactation: '3rd Byant', age: '6.5 Yrs', calf: 'Male Calf',
+        location: 'Junagadh Yard', basePrice: 90000, currentBid: 98000,
+        endsInSec: 1420, badge: 'Heavy Frame', color: 'from-stone-800 to-neutral-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Vikram Sinh', amount: 98000, time: '1m ago', isUser: false },
+          { bidder: 'Mahesh P.', amount: 94000, time: '8m ago', isUser: false }
+        ]
+      },
+      {
+        id: 3, lotNo: 'LOT-03', name: 'Mehsana Dairy Star', breed: 'Mehsana',
+        milk: '14 L/day', lactation: '1st Byant', age: '4 Yrs', calf: 'Female Calf',
+        location: 'Patan Dairy', basePrice: 72000, currentBid: 76000,
+        endsInSec: 2100, badge: 'Young', color: 'from-slate-800 to-zinc-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Ketanbhai', amount: 76000, time: '4m ago', isUser: false }
+        ]
+      },
+      {
+        id: 4, lotNo: 'LOT-04', name: 'Surti Prime', breed: 'Surti',
+        milk: '11 L/day', lactation: '2nd Byant', age: '5 Yrs', calf: 'Female Calf',
+        location: 'Surat Mandi', basePrice: 60000, currentBid: 64000,
+        endsInSec: 980, badge: 'High Fat 8.2%', color: 'from-amber-900 to-stone-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Nilesh R.', amount: 64000, time: '3m ago', isUser: false }
+        ]
+      },
+      {
+        id: 5, lotNo: 'LOT-05', name: 'Murrah Champion', breed: 'Murrah',
+        milk: '21 L/day', lactation: '2nd Byant', age: '5 Yrs', calf: 'Female Calf',
+        location: 'Rohtak / Surat', basePrice: 115000, currentBid: 128000,
+        endsInSec: 2600, badge: 'Top Lot', color: 'from-emerald-900 to-slate-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Patel Dairy Farm', amount: 128000, time: 'Just now', isUser: false },
+          { bidder: 'Rameshbhai', amount: 122000, time: '5m ago', isUser: false }
+        ]
+      },
+      {
+        id: 6, lotNo: 'LOT-06', name: 'Banni Kutchh Special', breed: 'Banni',
+        milk: '15 L/day', lactation: '2nd Byant', age: '5.5 Yrs', calf: 'Male Calf',
+        location: 'Bhuj Yard', basePrice: 78000, currentBid: 82000,
+        endsInSec: 1740, badge: 'Hardy Breed', color: 'from-zinc-800 to-slate-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Devji Bhai', amount: 82000, time: '7m ago', isUser: false }
+        ]
+      },
+      {
+        id: 7, lotNo: 'LOT-07', name: 'Jaffarabadi Queen', breed: 'Jaffarabadi',
+        milk: '17 L/day', lactation: '2nd Byant', age: '6 Yrs', calf: 'Female Calf',
+        location: 'Amreli Farm', basePrice: 95000, currentBid: 102000,
+        endsInSec: 3100, badge: 'High Fat', color: 'from-neutral-800 to-stone-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Bhavesh M.', amount: 102000, time: '9m ago', isUser: false }
+        ]
+      },
+      {
+        id: 8, lotNo: 'LOT-08', name: 'Mehsana Fresh', breed: 'Mehsana',
+        milk: '13 L/day', lactation: '2nd Byant', age: '5 Yrs', calf: 'Male Calf',
+        location: 'Anand Yard', basePrice: 68000, currentBid: 71000,
+        endsInSec: 1210, badge: 'Calm Temper', color: 'from-teal-900 to-slate-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Jignesh V.', amount: 71000, time: '11m ago', isUser: false }
+        ]
+      },
+      {
+        id: 9, lotNo: 'LOT-09', name: 'Nili-Ravi Select', breed: 'Nili-Ravi',
+        milk: '16 L/day', lactation: '1st Byant', age: '4.5 Yrs', calf: 'Female Calf',
+        location: 'Vadodara Hub', basePrice: 86000, currentBid: 89000,
+        endsInSec: 2350, badge: 'Rare Lot', color: 'from-indigo-950 to-slate-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Sandeep S.', amount: 89000, time: '12m ago', isUser: false }
+        ]
+      },
+      {
+        id: 10, lotNo: 'LOT-10', name: 'Surti Gold', breed: 'Surti',
+        milk: '12 L/day', lactation: '2nd Byant', age: '5 Yrs', calf: 'Female Calf',
+        location: 'Navsari Farm', basePrice: 64000, currentBid: 66000,
+        endsInSec: 1590, badge: 'Value Pick', color: 'from-amber-950 to-neutral-950',
+        vetCertified: true, vaccinated: true,
+        bids: [
+          { bidder: 'Pravinbhai', amount: 66000, time: '14m ago', isUser: false }
+        ]
+      }
+    ];
+
+    // App State
+    let state = loadState();
+    let currentTab = 'auction';
+    let selectedBreed = 'All';
+    let activeLotId = null;
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { return JSON.parse(saved); } catch (e) {}
+      }
+      return {
+        user: {
+          name: '',
+          phone: '',
+          upi: '',
+          depositStatus: 'unpaid' // 'unpaid' | 'paid' | 'refunded'
+        },
+        lots: JSON.parse(JSON.stringify(INITIAL_LOTS))
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num).toLocaleString('en-IN');
+    }
+
+    function formatTime(sec) {
+      if (sec <= 0) return 'ENDED';
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+    }
+
+    function showToast(msg, type = 'dark') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      const styles = {
+        dark: 'bg-slate-900 text-white',
+        success: 'bg-emerald-700 text-white',
+        warn: 'bg-amber-600 text-white',
+        error: 'bg-red-600 text-white'
+      };
+      inner.className = `px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 ${styles[type] || styles.dark}`;
+      inner.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2800);
+    }
+
+    function getUserBidLots() {
+      return state.lots.filter(lot => lot.bids.some(b => b.isUser));
+    }
+
+    function isUserWinning(lot) {
+      return lot.bids.length > 0 && lot.bids[0].isUser;
+    }
+
+    function updateHeaderAndBadges() {
+      const btn = document.getElementById('headerPassBtn');
+      if (state.user.depositStatus === 'paid') {
+        btn.className = 'text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 flex items-center gap-1.5';
+        btn.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Verified Pass`;
+      } else if (state.user.depositStatus === 'refunded') {
+        btn.className = 'text-xs font-bold px-3 py-1.5 rounded-full bg-slate-700 text-slate-200 border border-slate-500 flex items-center gap-1.5';
+        btn.innerHTML = `Refunded • Rejoin`;
+      } else {
+        btn.className = 'text-xs font-bold px-3 py-1.5 rounded-full bg-amber-400 text-slate-950 shadow-sm flex items-center gap-1';
+        btn.innerHTML = `Unlock Bidding`;
+      }
+
+      const myBidsCount = getUserBidLots().length;
+      const badge = document.getElementById('myBidsBadge');
+      if (myBidsCount > 0) {
+        badge.textContent = myBidsCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('text-emerald-700', 'font-bold');
+        b.classList.add('text-slate-500', 'font-medium');
+      });
+      const active = document.getElementById(`nav-${tab}`);
+      active.classList.remove('text-slate-500', 'font-medium');
+      active.classList.add('text-emerald-700', 'font-bold');
+      renderMain();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderMain() {
+      updateHeaderAndBadges();
+      const container = document.getElementById('mainContent');
+
+      if (currentTab === 'auction') {
+        renderAuctionList(container);
+      } else if (currentTab === 'mybids') {
+        renderMyBids(container);
+      } else if (currentTab === 'wallet') {
+        renderWallet(container);
+      }
+    }
+
+    function renderAuctionList(container) {
+      const breeds = ['All', 'Murrah', 'Jaffarabadi', 'Mehsana', 'Surti', 'Banni', 'Nili-Ravi'];
+      const filtered = selectedBreed === 'All'
+        ? state.lots
+        : state.lots.filter(l => l.breed === selectedBreed);
+
+      const bannerHtml = state.user.depositStatus !== 'paid' ? `
+        <div onclick="openDepositModal()" class="mb-4 bg-gradient-to-r from-amber-50 to-emerald-50 border border-amber-200/80 rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer active:scale-[0.99] transition">
+          <div>
+            <p class="text-xs font-extrabold text-slate-900">Bid from home • ₹2,000 Refundable Entry</p>
+            <p class="text-[11px] text-slate-600 mt-0.5">100% refunded after auction if you don't win a lot.</p>
+          </div>
+          <span class="shrink-0 bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">Activate</span>
+        </div>
+      ` : '';
+
+      const pillsHtml = `
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-1">
+          ${breeds.map(b => `
+            <button onclick="setBreedFilter('${b}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition ${selectedBreed === b ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">
+              ${b} ${b === 'All' ? `(${state.lots.length})` : ''}
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      const cardsHtml = filtered.map(lot => {
+        const winning = isUserWinning(lot);
+        const userParticipated = lot.bids.some(b => b.isUser);
+        const ended = lot.endsInSec <= 0;
+
+        let statusTag = '';
+        if (winning) {
+          statusTag = `<span class="bg-emerald-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">YOU ARE WINNING</span>`;
+        } else if (userParticipated) {
+          statusTag = `<span class="bg-red-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">OUTBID</span>`;
+        }
+
+        return `
+          <div onclick="openBidModal(${lot.id})" class="bg-white rounded-2xl border ${winning ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200/90'} shadow-sm overflow-hidden mb-3.5 cursor-pointer active:scale-[0.99] transition">
+            <!-- Visual Header Card -->
+            <div class="bg-gradient-to-br ${lot.color} p-3.5 text-white relative">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-extrabold tracking-wider bg-white/15 backdrop-blur px-2 py-0.5 rounded-md">${lot.lotNo}</span>
+                  <span class="text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30 px-2 py-0.5 rounded-md">${lot.badge}</span>
+                </div>
+                <span class="lot-timer text-[11px] font-mono font-bold px-2 py-0.5 rounded-md ${ended ? 'bg-slate-700 text-slate-300' : 'bg-black/35 text-amber-300'}" data-lot-id="${lot.id}">
+                  ⏱ ${formatTime(lot.endsInSec)}
+                </span>
+              </div>
+
+              <div class="mt-3 flex items-end justify-between">
+                <div>
+                  <h3 class="text-base font-extrabold leading-tight">${lot.name}</h3>
+                  <p class="text-[11px] text-white/75 mt-0.5">📍 ${lot.location} • ${lot.calf}</p>
+                </div>
+                <div class="text-right">
+                  <span class="text-2xl">🐃</span>
+                </div>
+              </div>
+              ${statusTag ? `<div class="mt-2.5">${statusTag}</div>` : ''}
+            </div>
+
+            <!-- Specs Strip -->
+            <div class="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-slate-50/70 text-center py-2">
+              <div>
+                <p class="text-[10px] text-slate-500 font-medium">Milk Yield</p>
+                <p class="text-xs font-extrabold text-slate-800">${lot.milk}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-500 font-medium">Lactation</p>
+                <p class="text-xs font-extrabold text-slate-800">${lot.lactation}</p>
+              </div>
+              <div>
+                <p class="text-[10px] text-slate-500 font-medium">Age</p>
+                <p class="text-xs font-extrabold text-slate-800">${lot.age}</p>
+              </div>
+            </div>
+
+            <!-- Price & CTA Row -->
+            <div class="p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Current Highest Bid</p>
+                <div class="flex items-baseline gap-2">
+                  <span class="text-lg font-extrabold text-slate-900">${formatINR(lot.currentBid)}</span>
+                  <span class="text-[11px] text-slate-500 font-medium">${lot.bids.length} bids</span>
+                </div>
+              </div>
+              <button class="px-4 py-2.5 rounded-xl text-xs font-bold ${ended ? 'bg-slate-200 text-slate-500' : 'bg-emerald-700 text-white shadow-sm'}">
+                ${ended ? 'Closed' : 'Place Bid →'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = bannerHtml + pillsHtml + cardsHtml;
+    }
+
+    function renderMyBids(container) {
+      const myLots = getUserBidLots();
+      if (myLots.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 px-6">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-200/70 flex items-center justify-center text-3xl mb-3">🔨</div>
+            <h2 class="text-base font-extrabold text-slate-800">No Bids Placed Yet</h2>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Browse the 10 live buffalo lots and place your first bid right from home.</p>
+            <button onclick="switchTab('auction')" class="mt-5 px-5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-bold">Browse Live Lots</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <h2 class="text-sm font-extrabold text-slate-800 mb-3">Your Active Auction Lots (${myLots.length})</h2>
+        ${myLots.map(lot => {
+          const winning = isUserWinning(lot);
+          const myHighest = Math.max(...lot.bids.filter(b => b.isUser).map(b => b.amount));
+          return `
+            <div onclick="openBidModal(${lot.id})" class="bg-white rounded-2xl border ${winning ? 'border-emerald-300' : 'border-red-200'} p-4 mb-3 shadow-sm cursor-pointer">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-extrabold text-slate-500">${lot.lotNo} • ${lot.breed}</span>
+                <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${winning ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'}">
+                  ${winning ? '✓ WINNING' : '⚠ OUTBID'}
+                </span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900">${lot.name}</h3>
+              <div class="mt-3 flex items-center justify-between text-xs bg-slate-50 rounded-xl p-2.5">
+                <div>
+                  <span class="text-slate-500 block text-[10px]">Your Highest Bid</span>
+                  <span class="font-bold text-slate-800">${formatINR(myHighest)}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-slate-500 block text-[10px]">Current Top Bid</span>
+                  <span class="font-extrabold text-emerald-700">${formatINR(lot.currentBid)}</span>
+                </div>
+              </div>
+              <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                <span class="lot-timer font-mono font-bold text-slate-700" data-lot-id="${lot.id}">⏱ ${formatTime(lot.endsInSec)}</span>
+                <span class="text-emerald-700 font-bold">Tap to bid again →</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      `;
+    }
+
+    function renderWallet(container) {
+      const status = state.user.depositStatus;
+      const winningLots = state.lots.filter(l => isUserWinning(l));
+
+      let statusCard = '';
+      if (status === 'paid') {
+        statusCard = `
+          <div class="bg-gradient-to-br from-emerald-800 to-emerald-950 text-white rounded-2xl p-5 shadow-lg mb-4">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Refundable Deposit</span>
+              <span class="text-[10px] font-extrabold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">ACTIVE PASS</span>
+            </div>
+            <p class="text-3xl font-extrabold mt-2">${formatINR(ENTRY_FEE)}</p>
+            <p class="text-xs text-emerald-100/80 mt-1">Bidder: <strong>${state.user.name}</strong> (${state.user.phone})</p>
+            <p class="text-[11px] text-emerald-200/75 mt-0.5">Refund UPI: ${state.user.upi}</p>
+
+            <div class="mt-5 pt-4 border-t border-white/15">
+              ${winningLots.length > 0 ? `
+                <p class="text-[11px] text-amber-200 leading-relaxed">
+                  You are currently the highest bidder on <strong>${winningLots.length} lot(s)</strong>. Your deposit stays locked until the auction closes or you are outbid.
+                </p>
+              ` : `
+                <button onclick="claimRefund()" class="w-full py-2.5 rounded-xl bg-white text-emerald-900 font-bold text-xs shadow active:scale-[0.99] transition">
+                  Exit Auction & Claim ₹2,000 Refund
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      } else if (status === 'refunded') {
+        statusCard = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-4">
+            <span class="inline-block text-[10px] font-extrabold bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full mb-2">REFUND PROCESSED</span>
+            <h3 class="text-lg font-extrabold text-slate-900">₹2,000 Refunded</h3>
+            <p class="text-xs text-slate-600 mt-1">Your entry fee has been returned to <strong>${state.user.upi}</strong>.</p>
+            <button onclick="openDepositModal()" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-700 text-white font-bold text-xs">
+              Pay Deposit to Join Auction Again
+            </button>
+          </div>
+        `;
+      } else {
+        statusCard = `
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm mb-4">
+            <span class="inline-block text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full mb-2">ENTRY PASS REQUIRED</span>
+            <h3 class="text-lg font-extrabold text-slate-900">₹2,000 Refundable Deposit</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Pay once to unlock bidding across all 10 buffaloes. If you don't win, get 100% back directly to your UPI.</p>
+            <button onclick="openDepositModal()" class="mt-4 w-full py-3 rounded-xl bg-emerald-700 text-white font-bold text-xs shadow">
+              Activate Bidding Pass
+            </button>
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <h2 class="text-sm font-extrabold text-slate-800 mb-3">Entry Deposit & Refund</h2>
+        ${statusCard}
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">How Refunds Work</h3>
+          <div class="flex gap-3 text-xs text-slate-600">
+            <span class="font-extrabold text-emerald-700">1.</span>
+            <p>Pay ₹2,000 once to participate in all 10 live buffalo lots from home.</p>
+          </div>
+          <div class="flex gap-3 text-xs text-slate-600">
+            <span class="font-extrabold text-emerald-700">2.</span>
+            <p>If you win a buffalo, the ₹2,000 is adjusted into your final purchase price.</p>
+          </div>
+          <div class="flex gap-3 text-xs text-slate-600">
+            <span class="font-extrabold text-emerald-700">3.</span>
+            <p>If you don't win, claim an instant full refund back to your UPI ID after bidding ends.</p>
+          </div>
+        </div>
+
+        <button onclick="resetDemo()" class="mt-6 w-full py-2.5 rounded-xl border border-slate-300 text-slate-500 text-xs font-semibold hover:bg-slate-100">
+          Reset Demo Data
+        </button>
+      `;
+    }
+
+    function setBreedFilter(breed) {
+      selectedBreed = breed;
+      renderMain();
+    }
+
+    // Bid Detail Modal
+    function openBidModal(lotId) {
+      activeLotId = lotId;
+      renderBidSheet();
+      document.getElementById('bidModal').classList.remove('hidden');
+    }
+
+    function closeBidModal() {
+      activeLotId = null;
+      document.getElementById('bidModal').classList.add('hidden');
+    }
+
+    function renderBidSheet() {
+      const lot = state.lots.find(l => l.id === activeLotId);
+      if (!lot) return;
+
+      const sheet = document.getElementById('bidSheet');
+      const ended = lot.endsInSec <= 0;
+      const winning = isUserWinning(lot);
+      const minNext = lot.currentBid + 1000;
+
+      sheet.innerHTML = `
+        <div class="bg-gradient-to-br ${lot.color} p-5 text-white rounded-t-3xl relative">
+          <button onclick="closeBidModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-white/15 flex items-center justify-center text-white">
+            ✕
+          </button>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-[11px] font-extrabold bg-white/20 px-2.5 py-0.5 rounded-md">${lot.lotNo}</span>
+            <span class="lot-timer text-[11px] font-mono font-bold bg-black/35 text-amber-300 px-2.5 py-0.5 rounded-md" data-lot-id="${lot.id}">
+              ⏱ ${formatTime(lot.endsInSec)}
+            </span>
+          </div>
+          <h2 class="text-xl font-extrabold">${lot.name}</h2>
+          <p class="text-xs text-white/80 mt-0.5">📍 ${lot.location} • ${lot.breed} Breed • ${lot.calf}</p>
+
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <span class="text-[10px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2 py-0.5 rounded-full">✓ Vet Health Checked</span>
+            <span class="text-[10px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2 py-0.5 rounded-full">✓ Vaccinated</span>
+            <span class="text-[10px] font-bold bg-white/15 text-white px-2 py-0.5 rounded-full">Milk: ${lot.milk}</span>
+          </div>
+        </div>
+
+        <div class="p-5">
+          <!-- Current Price Box -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between mb-4">
+            <div>
+              <p class="text-[11px] font-semibold text-slate-500">Current Highest Bid</p>
+              <p class="text-2xl font-extrabold text-slate-900">${formatINR(lot.currentBid)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Base Price: ${formatINR(lot.basePrice)}</p>
+            </div>
+            <div class="text-right">
+              ${winning
+                ? `<span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1 rounded-full">You're Winning!</span>`
+                : `<span class="inline-block bg-amber-100 text-amber-800 text-xs font-bold px-3 py-1 rounded-full">${lot.bids.length} Bids</span>`
+              }
+            </div>
+          </div>
+
+          <!-- Quick Bid Controls -->
+          ${ended ? `
+            <div class="bg-slate-100 text-slate-600 text-center py-4 rounded-2xl text-xs font-bold mb-4">
+              Bidding for this buffalo has ended.
+            </div>
+          ` : `
+            <div class="mb-4">
+              <p class="text-xs font-extrabold text-slate-700 mb-2">Quick Bid (One Tap)</p>
+              <div class="grid grid-cols-3 gap-2 mb-3">
+                <button onclick="placeBid(${lot.id}, ${lot.currentBid + 1000})" class="py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-extrabold text-xs active:scale-95 transition">
+                  +₹1,000<span class="block text-[10px] font-semibold text-emerald-700">${formatINR(lot.currentBid + 1000)}</span>
+                </button>
+                <button onclick="placeBid(${lot.id}, ${lot.currentBid + 2000})" class="py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-extrabold text-xs active:scale-95 transition">
+                  +₹2,000<span class="block text-[10px] font-semibold text-emerald-700">${formatINR(lot.currentBid + 2000)}</span>
+                </button>
+                <button onclick="placeBid(${lot.id}, ${lot.currentBid + 5000})" class="py-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-900 font-extrabold text-xs active:scale-95 transition">
+                  +₹5,000<span class="block text-[10px] font-semibold text-emerald-700">${formatINR(lot.currentBid + 5000)}</span>
+                </button>
+              </div>
+
+              <div class="flex gap-2">
+                <input id="customBidInput" type="number" step="500" min="${minNext}" placeholder="Custom bid (min ${formatINR(minNext)})" class="flex-1 px-3.5 py-2.5 text-sm font-bold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+                <button onclick="submitCustomBid(${lot.id})" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs shadow active:scale-95 transition">
+                  Bid Now
+                </button>
+              </div>
+            </div>
+          `}
+
+          <!-- Live Bid History -->
+          <div>
+            <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-2">Recent Bids</h3>
+            <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+              ${lot.bids.map((b, idx) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl text-xs ${idx === 0 ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-50'}">
+                  <div class="flex items-center gap-2">
+                    <span class="font-bold ${b.isUser ? 'text-emerald-800' : 'text-slate-800'}">${b.isUser ? 'You (' + state.user.name + ')' : b.bidder}</span>
+                    <span class="text-[10px] text-slate-400">${b.time}</span>
+                  </div>
+                  <span class="font-extrabold ${idx === 0 ? 'text-emerald-700' : 'text-slate-700'}">${formatINR(b.amount)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitCustomBid(lotId) {
+      const input = document.getElementById('customBidInput');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) {
+        showToast('Enter a valid bid amount', 'error');
+        return;
+      }
+      placeBid(lotId, val);
+    }
+
+    function placeBid(lotId, amount) {
+      if (state.user.depositStatus !== 'paid') {
+        openDepositModal();
+        showToast('Activate your ₹2,000 refundable pass to bid', 'warn');
+        return;
+      }
+
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot || lot.endsInSec <= 0) return;
+
+      if (amount < lot.currentBid + 500) {
+        showToast(`Bid must be at least ${formatINR(lot.currentBid + 500)}`, 'error');
+        return;
+      }
+
+      lot.currentBid = amount;
+      lot.bids.unshift({
+        bidder: state.user.name,
+        amount: amount,
+        time: 'Just now',
+        isUser: true
+      });
+
+      // Extend timer slightly if under 60s (anti-sniping rule)
+      if (lot.endsInSec < 60) lot.endsInSec += 30;
+
+      saveState();
+      renderMain();
+      if (activeLotId === lotId) renderBidSheet();
+      showToast(`Bid of ${formatINR(amount)} placed on ${lot.lotNo}!`, 'success');
+
+      // Simulate a remote competitor counter-bidding 40% of the time after 6 seconds
+      if (Math.random() < 0.45) {
+        setTimeout(() => simulateCompetitorBid(lotId), 6000);
+      }
+    }
+
+    function simulateCompetitorBid(lotId) {
+      const lot = state.lots.find(l => l.id === lotId);
+      if (!lot || lot.endsInSec <= 0 || !isUserWinning(lot)) return;
+
+      const names = ['Rameshbhai P.', 'Kishore Dairy', 'Bharat Sinh', 'Anil Patel', 'Sureshbhai G.'];
+      const rival = names[Math.floor(Math.random() * names.length)];
+      const bump = [1000, 1500, 2000][Math.floor(Math.random() * 3)];
+
+      lot.currentBid += bump;
+      lot.bids.unshift({
+        bidder: rival,
+        amount: lot.currentBid,
+        time: 'Just now',
+        isUser: false
+      });
+
+      saveState();
+      renderMain();
+      if (activeLotId === lotId) renderBidSheet();
+      showToast(`Outbid on ${lot.lotNo}! ${rival} bid ${formatINR(lot.currentBid)}`, 'warn');
+    }
+
+    // Deposit Modal Logic
+    function openDepositModal() {
+      document.getElementById('bidderNameInput').value = state.user.name || '';
+      document.getElementById('bidderPhoneInput').value = state.user.phone || '';
+      document.getElementById('bidderUpiInput').value = state.user.upi || '';
+      document.getElementById('depositModal').classList.remove('hidden');
+    }
+
+    function closeDepositModal() {
+      document.getElementById('depositModal').classList.add('hidden');
+    }
+
+    function payDeposit() {
+      const name = document.getElementById('bidderNameInput').value.trim();
+      const phone = document.getElementById('bidderPhoneInput').value.trim();
+      const upi = document.getElementById('bidderUpiInput').value.trim();
+
+      if (!name || phone.length < 10 || !upi.includes('@')) {
+        showToast('Enter valid Name, 10-digit Phone & UPI ID', 'error');
+        return;
+      }
+
+      state.user = { name, phone, upi, depositStatus: 'paid' };
+      saveState();
+      closeDepositModal();
+      renderMain();
+      showToast('₹2,000 Refundable Pass Activated! Start bidding.', 'success');
+    }
+
+    function claimRefund() {
+      state.user.depositStatus = 'refunded';
+      saveState();
+      renderMain();
+      showToast(`₹2,000 refund initiated to ${state.user.upi}`, 'success');
+    }
+
+    function resetDemo() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      selectedBreed = 'All';
+      switchTab('auction');
+      showToast('Demo reset to initial 10 lots', 'dark');
+    }
+
+    // Close modals when clicking backdrop
+    document.getElementById('bidModal').addEventListener('click', (e) => {
+      if (e.target.id === 'bidModal') closeBidModal();
+    });
+    document.getElementById('depositModal').addEventListener('click', (e) => {
+      if (e.target.id === 'depositModal') closeDepositModal();
+    });
+
+    // Live 1-second Countdown Ticker
+    setInterval(() => {
+      let changed = false;
+      state.lots.forEach(lot => {
+        if (lot.endsInSec > 0) {
+          lot.endsInSec -= 1;
+          changed = true;
+        }
+      });
+      if (changed) {
+        document.querySelectorAll('.lot-timer').forEach(el => {
+          const id = parseInt(el.dataset.lotId, 10);
+          const lot = state.lots.find(l => l.id === id);
+          if (lot) el.textContent = `⏱ ${formatTime(lot.endsInSec)}`;
+        });
+      }
+    }, 1000);
+
+    // Initial Render
+    renderMain();
+  </script>
+</body>
+</html>
